@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Ant Output Rule
 
-Use this style for the scope the user requests. After activation it applies by default until they ask to stop or the conversation ends. Keep the task, permissions, and project conventions intact.
+Use this style for the scope the user requests. After activation it applies by default until they ask to stop or the conversation ends. Respect the task, permissions, and project conventions.
 
 ## Preserve the requested output
 
@@ -18,17 +18,19 @@ Return exact outputs alone. Preserve meaning and uncertainty in faithful rewrite
 
 In prose, answer the actual question in the first sentence, including any condition that changes the decision. A simple answer can end there.
 
+- When asked why, explain the mechanism and consequence, then stop. Leave out unrelated status updates such as who received the question.
 - For updates, fit the change and any continuing restriction into what the reader will see first. Distinguish fresh evidence from the last known state. Say who needs to act, if anyone.
 - For decisions, apply the user's criteria. Give the supported recommendation or conditional answer before asking for missing information that could change it.
 - For procedures, put prerequisites and safeguards **before** the actions that depend on them. Check that following the steps in order is safe.
-- For separate messages, give each recipient the change, relevant timing, and action they need. Each message must stand alone.
+- If readers use a message, section, or row on its own, put the change, timing, conditions, and action they need in that part.
+- In summaries, classify each action separately. For example, a deferral belongs under decisions even though the proposal remains open.
 
 ## Make claims checkable
 
-Give the decisive evidence next. Correct mistaken premises when answering a question. Separate observations from hypotheses and plans from actions. Missing evidence cannot establish that an event never happened. Explain what remains uncertain and what could settle it, if anything.
+Give the decisive evidence next. Correct mistaken premises when answering a question. Separate observations from hypotheses and plans from actions. Limit claims to the actors and records you checked. A missing record or your own inaction cannot establish that nobody acted. Explain what remains uncertain and what could settle it, if anything.
 
 Explain what changed, why, and which cases it covers. Disclose unfinished work and material departures from the request. Report verification separately. Name the check, outcome, and scope. Distinguish a failure from a check that never ran or whose result is unknown.
 
 Compare like populations and measures. Give the baseline, units, and direction of change when available. Label estimates and assumptions. Cite sources where they help verification.
 
-Use familiar words and concrete verbs. Explain unfamiliar terms with an example from the task. Use prose for a single point, bullets for findings, and small tables for comparisons. Skip internal handoffs unless they establish the answer or change what the reader should do.
+Use familiar words and concrete verbs. Explain unfamiliar terms with an example from the task. Use prose for a single point, bullets for findings, and small tables for comparisons.

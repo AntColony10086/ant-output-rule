@@ -118,6 +118,23 @@ class CheckTest(unittest.TestCase):
                 self.cli("--text", draft, status=1)
                 self.cli("--text", draft + "\n~~~")
 
+    def test_list_boundaries_and_lazy_continuations(self):
+        for block in ["-", "1.", "1.\t", "-     code", "1. example\nmore text", "- one\n-"]:
+            with self.subTest(block=block):
+                self.cli("--text=" + block + "\n   ~~~example")
+                self.cli("--text=" + block + "\n   ~~~\n\n~~~outside", status=1)
+        for prefix in ["body\n2. not a list", "title\n-", "-\n", "> quote\n<span>"]:
+            with self.subTest(prefix=prefix):
+                self.cli("--text=" + prefix + "\n   ~~~", status=1)
+
+    def test_standalone_tags_after_a_block(self):
+        for start in ["", "# Heading\n", "    example\n", "---\n", "end.\n\n"]:
+            for tag in ["<span>", '<img src="x>y">', "<svg title='icon'>"]:
+                with self.subTest(start=start, tag=tag):
+                    block = start + tag + "\n~~~"
+                    self.cli("--text=" + block)
+                    self.cli("--text=" + block + "\n\n~~~outside", status=1)
+
     def test_only_markdown_line_endings_can_start_a_fence(self):
         for sep in ["\n", "\r", "\r\n"]:
             self.cli("--text", "```\ntext" + sep + "```")

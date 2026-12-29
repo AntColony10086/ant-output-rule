@@ -10,12 +10,13 @@ import unicodedata
 from pathlib import Path
 
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
-DIVIDER = re.compile(r" {0,3}([-*])(?:[ \t]*\1){2,}[ \t]*$")
-LIST = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]{1,4}(?=\S)")
-# CommonMark section 4.6. Only block tags can interrupt a paragraph in this
-# group. A generic standalone tag can instead start after a blank line.
+DIVIDER = re.compile(r" {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*")
+SETEXT = re.compile(r" {0,3}(?:-+|=+)[ \t]*")
+HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
+QUOTE = re.compile(r" {0,3}>[ \t]*")
+LIST = re.compile(r" {0,3}([-+*]|[0-9]{1,9}[.)])(?=[ \t]|$)[ \t]*")
 BLANK = re.compile(r"^[ \t]*$")
-TAG_LINE = re.compile(r"</?[A-Za-z][\w-]*(?:[ \t][^<>]*)?/?>[ \t]*$")
+TAG_LINE = re.compile(r"""</?[A-Za-z][\w-]*(?:[ \t](?:[^<>"']|"[^"]*"|'[^']*')*)?/?>[ \t]*""")
 BLOCK_TAG = re.compile(
     r"</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|"
     r"details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|"
@@ -37,12 +38,43 @@ HTML = (
 )
 
 
+def html_end(line, paragraph):
+    """Return the end pattern of a CommonMark HTML block starting here."""
+    if not re.match(r" {0,3}<", line):
+        return None
+    tag = line.lstrip(" ")
+    for start, end in HTML:
+        if start.match(tag):
+            return end
+    # A standalone tag can start a raw block but cannot interrupt a paragraph.
+    return BLANK if not paragraph and TAG_LINE.fullmatch(tag) else None
+
+
+def list_item(line, paragraph):
+    """Return the continuation indent and whether this item has content."""
+    match = LIST.match(line)
+    if not match:
+        return None
+    has_content = match.end() < len(line)
+    # A list interrupting a paragraph must start with content and, if ordered, at 1.
+    ordered = len(match[1]) > 1
+    if paragraph and (not has_content or (ordered and int(match[1][:-1]) != 1)):
+        return None
+    width = match.end(1)
+    space = len(match[0].expandtabs(4)) - width
+    padding = space if has_content and space <= 4 else 1
+    return width + padding, has_content
+
+
 def unclosed_fence(text):
     """Check top-level fences. List examples and raw blocks can contain markers."""
     opening = raw_end = None
-    list_indent = 0
-    lines = text.split("\n")
-    for number, line in enumerate(lines, 1):
+    # A paragraph can continue a list or quotation without repeated markers.
+    # Only an outer paragraph restricts the first number of a new list.
+    indent = 0
+    paragraph = None
+    empty_item = False
+    for number, line in enumerate(text.split("\n"), 1):
         if raw_end:
             if raw_end.search(line):
                 raw_end = None
@@ -52,32 +84,51 @@ def unclosed_fence(text):
             if marker and marker[1].startswith(opening) and not marker[2].strip(" \t"):
                 opening = None
             continue
-
-        # An indented list continuation can look exactly like a top-level closer.
-        if list_indent:
-            if not line.strip(" \t") or line.expandtabs(4).startswith(" " * list_indent):
-                continue
-            list_indent = 0
-        item = LIST.match(line)
-        if item and not DIVIDER.fullmatch(line):
-            list_indent = len(item[0].expandtabs(4))
+        if BLANK.fullmatch(line):
+            paragraph = None
+            if empty_item:
+                indent = 0
+            continue
+        leading = line[: max(indent, 4)].expandtabs(4)
+        if indent and leading.startswith(" " * indent):
+            empty_item = False
+            continue
+        if not paragraph and leading.startswith("    "):
             continue
 
-        if re.match(r" {0,3}<", line):
-            tag = line.lstrip(" ")
-            for start_tag, end_tag in HTML:
-                if start_tag.match(tag):
-                    raw_end = None if end_tag.search(tag) else end_tag
-                    break
-            else:
-                if TAG_LINE.match(tag) and (number == 1 or BLANK.match(lines[number - 2])):
-                    raw_end = BLANK
+        quote = QUOTE.match(line)
+        if quote:
+            indent = 0
+            paragraph = "nested" if quote.end() < len(line) else None
+            continue
+        if (
+            DIVIDER.fullmatch(line)
+            or HEADING.match(line)
+            or (paragraph == "outer" and SETEXT.fullmatch(line))
+        ):
+            indent, paragraph = 0, None
+            continue
+        item = list_item(line, paragraph == "outer")
+        if item:
+            indent, content = item
+            empty_item = not content
+            paragraph = "nested" if content else None
+            continue
+        end = html_end(line, paragraph)
+        if end:
+            raw_end = None if end.search(line) else end
+            indent, paragraph = 0, None
             continue
 
         marker = FENCE.fullmatch(line)
         if marker and (marker[1][0] == "~" or "`" not in marker[2]):
             opening = marker[1]
             start = (number, marker.start(1) + 1)
+            indent, paragraph = 0, None
+        else:
+            if not paragraph:
+                indent = 0
+            paragraph = paragraph or "outer"
     return start if opening else None
 
 

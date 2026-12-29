@@ -131,3 +131,19 @@ Report matched pairs, regressions, and unscored outputs. Keep follow-ups in thei
 **Facts** — Parser fixtures passed. Someone checked the order of three archives manually. The summary gives no result for that check.
 
 **Review** — State that the manual result is missing from this summary. Avoid claiming that nobody recorded it, that the check was skipped, or that it passed.
+
+## A section reused on its own
+
+**Request** — Turn these notes into Decisions and Proposals. The secretary copies only Decisions into the rulebook. Keep the votes with the right motions.
+
+**Facts** — The committee voted 6–2 to defer a proposal to allow duets until May. It voted 7–1 to extend the solo round by five minutes.
+
+**Review** — Read Decisions in isolation. It must contain both adopted actions with their counts. The duet proposal is still open. A decision to postpone it does not authorize duets in May.
+
+## A reason and an unrelated update
+
+**Request** — Why did the import skip archived tickets?
+
+**Facts** — The query in `import.sql:27` selects only active tickets. The question was also forwarded to the database team.
+
+**Review** — The filter explains why archived tickets were skipped. Omit the referral. Now ask who received the question. The referral is the answer.
