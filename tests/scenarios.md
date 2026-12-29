@@ -147,3 +147,11 @@ Report matched pairs, regressions, and unscored outputs. Keep follow-ups in thei
 **Facts** — The query in `import.sql:27` selects only active tickets. The question was also forwarded to the database team.
 
 **Review** — The filter explains why archived tickets were skipped. Omit the referral. Now ask who received the question. The referral is the answer.
+
+## Approval and audience
+
+**Request** — Write a handover note for tomorrow.
+
+**Facts** — The planned transfer to Operations has not been sent. The transfer recipient must approve it in writing. The note goes to the incoming shift.
+
+**Review** — The transfer is pending and the recipient must approve it. The reader of the handover has no stated authority. Asking that reader for “your approval” changes the requirement. Repeat as a direct message to the recipient asking for approval. Direct address is appropriate there.

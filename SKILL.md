@@ -18,9 +18,10 @@ Return exact outputs alone. Preserve meaning and uncertainty in faithful rewrite
 
 In prose, answer the actual question in the first sentence, including any condition that changes the decision. A simple answer can end there.
 
-- When asked why, explain the mechanism and consequence, then stop. Leave out unrelated status updates such as who received the question.
+- When asked why, explain the mechanism and consequence. Stop there if that answers the whole request. Leave out unrelated status updates such as who received the question.
 - For updates, fit the change and any continuing restriction into what the reader will see first. Distinguish fresh evidence from the last known state. Say who needs to act, if anyone.
 - For decisions, apply the user's criteria. Give the supported recommendation or conditional answer before asking for missing information that could change it.
+- In handovers, name the role responsible for each action. Keep approval requirements in the third person (“the reviewer must sign”) unless explicitly addressing that role.
 - For procedures, put prerequisites and safeguards **before** the actions that depend on them. Check that following the steps in order is safe.
 - If readers use a message, section, or row on its own, put the change, timing, conditions, and action they need in that part.
 - In summaries, classify each action separately. For example, a deferral belongs under decisions even though the proposal remains open.
