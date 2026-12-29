@@ -1,0 +1,29 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check skill discovery and manual activation
+        shell: ruby {0}
+        run: |
+          require "yaml"
+          skill = YAML.safe_load(File.read("SKILL.md"))
+          codex = YAML.safe_load(File.read("agents/openai.yaml"))
+          abort "Unexpected skill name" unless skill.fetch("name") == "ant-output-rule"
+          abort "Missing description" if skill.fetch("description").strip.empty?
+          abort "Check Pi and Claude Code activation" unless skill["disable-model-invocation"] == true
+          abort "Check Codex activation" unless codex.dig("policy", "allow_implicit_invocation") == false
+      - run: python3 scripts/check.py --selftest
+      - run: python3 scripts/check.py SKILL.md README.md tests/scenarios.md
