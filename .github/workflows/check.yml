@@ -10,20 +10,17 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ["3.8", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check skill discovery and manual activation
-        shell: ruby {0}
-        run: |
-          require "yaml"
-          skill = YAML.safe_load(File.read("SKILL.md"))
-          codex = YAML.safe_load(File.read("agents/openai.yaml"))
-          abort "Unexpected skill name" unless skill.fetch("name") == "ant-output-rule"
-          abort "Missing description" if skill.fetch("description").strip.empty?
-          abort "Check Pi and Claude Code activation" unless skill["disable-model-invocation"] == true
-          abort "Check Codex activation" unless codex.dig("policy", "allow_implicit_invocation") == false
-      - run: python3 scripts/check.py --selftest
-      - run: python3 scripts/check.py SKILL.md README.md tests/scenarios.md
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: ruby tests/check_package.rb
+      - run: python scripts/check.py --selftest
+      - run: python scripts/check.py SKILL.md README.md tests/scenarios.md

@@ -4,9 +4,9 @@ An opt-in skill for direct answers and verifiable work reports. The [instruction
 
 > **Can we release the iOS fix?**
 >
-> No. The required iOS test hasn't run because no device was available. All 48 tests in `npm test auth` passed.
+> Release is blocked because the required iOS test hasn't run. No device was available. All 48 tests in `npm test auth` passed.
 
-The answer tells the reader what blocks release before giving the passing result. A simpler question can get a one-line reply. A request for JSON alone gets just JSON.
+The answer tells the reader what blocks release before giving the passing result. A simpler question can get a one-line reply. For JSON-only requests, the skill keeps the reply inside the agreed format. If a required value is unknown and no valid representation is available, it explains the conflict instead of fabricating data.
 
 ## Use it
 
@@ -31,23 +31,31 @@ Open a fresh session or run `/reload` in Pi. Use the command for your client, op
 | [Codex](https://developers.openai.com/codex/skills/) | `$ant-output-rule` |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `/ant-output-rule` |
 
-The style applies to replies in the current conversation until you ask to stop. You can do that in any language. The skill needs no scripts, extra reading, or access to chat history.
+By default the style lasts for the current conversation. You can request it for just one reply or ask to stop in any language. The client loads the instructions on invocation. Later turns depend on the conversation context, so invoke it again if a client drops that context. The skill needs no script or access to stored sessions.
 
 Pi and Claude Code use the `disable-model-invocation` frontmatter extension. Validators limited to the base [Agent Skills specification](https://agentskills.io/specification) may reject that field. Codex uses [its own policy](agents/openai.yaml). In Claude Code 2.1.358, use normal mode. In our test, `--bare` passed the command through as text.
 
 ## Optional draft checks
 
-Run these from the repository with Python 3.8+ and the standard library.
+The optional checker needs Python 3.8+ and the standard library. Run it from the repository.
 
 ```sh
-python3 scripts/check.py report.md --require E_DISK_FULL
+python3 scripts/check.py report.md --require E_DISK_FULL --require=--dry-run
 printf '%s\n' '{"ready":false}' | python3 scripts/check.py --format json -
 python3 scripts/check.py --selftest
 ```
 
-All modes reject blank input. The default Markdown check looks for unclosed top-level code fences. Use `--format text` for plain text, or `--format json` for one JSON value with unique object keys and no `NaN` or infinities. Repeat `--require` for each exact substring the raw reply must include.
+Supply UTF-8 files, `-` for standard input, or one string with `--text`. Repeat `--require` for literal substrings. Use `=` for values starting with a dash. Matching uses raw text, including case, escapes, and line endings.
 
-Use `--json` for machine-readable findings. Exit codes are 0 for a clean check, 1 for findings, and 2 for usage or input errors. Passing a format check says nothing about factual accuracy. Use the [review scenarios](tests/scenarios.md) to evaluate actual replies.
+| Expected reply | Checks |
+| --- | --- |
+| `--format text` | Reject content made only of whitespace, control characters, or Unicode formatting marks. |
+| `--format markdown` (default) | Also flag a missing explicit closing fence at the top level. This line-based check handles common lists and raw blocks. Preview complex nested markup separately. |
+| `--format json` | Require one JSON value, unique keys, and valid Unicode strings. Reject `NaN`, `Infinity`, and `-Infinity`. Check numeric syntax only. Range, schema, and values need separate verification. |
+
+Use `--json` for an array of findings. Exit codes are 0 for a clean check, 1 for findings, and 2 for usage or input errors. On 2, read standard error. Passing a format check says nothing about factual accuracy.
+
+To review a skill change, run `ruby tests/check_package.rb` for discovery metadata and the [review scenarios](tests/scenarios.md) for response quality. CI checks the package and CLI. It does not generate or grade replies.
 
 ## Upgrading
 
